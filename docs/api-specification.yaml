@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: Event-Driven Notification Engine API
+  version: 0.1.0
+  description: >
+    Day 1 API contracts for internal services, following the brief Appendix A
+    payloads exactly. Full schemas, examples, and Swagger UI land on Day 13.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /api/v1/events:
+    post:
+      summary: Ingest a financial event for notification processing
+      operationId: ingestEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventIngestionRequest'
+            example:
+              event_type: RISK-001
+              event_id: EVT-2025-03-19-MC-847291
+              source_system: margin_engine
+              timestamp: '2025-03-19T10:15:23.456Z'
+              priority: 1
+              user_id: usr_a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              payload:
+                shortfall_amount: 125000.00
+                current_margin: 375000.00
+                required_margin: 500000.00
+                deadline: '2025-03-19T11:30:00.000Z'
+                affected_positions:
+                  - symbol: RELIANCE
+                    qty: 500
+                    current_value: 620000.00
+                  - symbol: INFY
+                    qty: 200
+                    current_value: 340000.00
+                auto_square_off_time: '2025-03-19T12:00:00.000Z'
+              idempotency_key: margin-call-usr_a1b2c3d4-2025-03-19T10:15
+      responses:
+        '202':
+          description: Event accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventIngestionResponse'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/v1/users/{userId}/preferences:
+    get:
+      summary: Get resolved notification preferences for a user
+      operationId: getUserPreferences
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Global, category, and regulatory-override preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+    put:
+      summary: Update category channel preferences for a user
+      operationId: updateUserPreferences
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferenceUpdateRequest'
+      responses:
+        '200':
+          description: Updated, with warnings and cache invalidation flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenceUpdateResponse'
+  /api/v1/notifications/{notificationId}:
+    get:
+      summary: Get notification status, state history, and compliance record
+      operationId: getNotification
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notification detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDetail'
+  /api/v1/analytics/delivery-rates:
+    get:
+      summary: Delivery rates by channel and priority for a period
+      operationId: getDeliveryRates
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            example: 7d
+        - name: channel
+          in: query
+          schema:
+            type: string
+            enum: [all, sms, email, push, whatsapp, in_app]
+            default: all
+      responses:
+        '200':
+          description: Delivery analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryRates'
+  /api/v1/analytics/channel-performance:
+    get:
+      summary: Per-channel performance metrics
+      operationId: getChannelPerformance
+      responses:
+        '200':
+          description: Channel performance
+  /api/v1/analytics/opt-out-trends:
+    get:
+      summary: Opt-out trends over time
+      operationId: getOptOutTrends
+      responses:
+        '200':
+          description: Opt-out trends
+  /health:
+    get:
+      summary: Health check (database, Redis, Kafka, RabbitMQ, providers)
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service health
+  /metrics:
+    get:
+      summary: Prometheus-compatible metrics
+      operationId: metrics
+      responses:
+        '200':
+          description: Metrics in Prometheus text format
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    EventIngestionRequest:
+      type: object
+      required: [event_type, event_id, source_system, timestamp, priority, user_id, payload, idempotency_key]
+      properties:
+        event_type:
+          type: string
+          description: One of the 25 taxonomy codes, e.g. RISK-001
+          example: RISK-001
+        event_id:
+          type: string
+        source_system:
+          type: string
+          example: margin_engine
+        timestamp:
+          type: string
+          format: date-time
+        priority:
+          type: integer
+          description: 1 is highest (CRITICAL)
+          minimum: 1
+        user_id:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        idempotency_key:
+          type: string
+    EventIngestionResponse:
+      type: object
+      properties:
+        notification_id:
+          type: string
+        event_id:
+          type: string
+        status:
+          type: string
+          example: CREATED
+        channels_targeted:
+          type: array
+          items:
+            type: string
+            enum: [sms, email, push, whatsapp, in_app, call]
+        estimated_delivery_ms:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: VALIDATION_FAILED
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              error:
+                type: string
+        request_id:
+          type: string
+    ChannelToggles:
+      type: object
+      properties:
+        sms: { type: boolean }
+        email: { type: boolean }
+        push: { type: boolean }
+        whatsapp: { type: boolean }
+        in_app: { type: boolean }
+    UserPreferences:
+      type: object
+      properties:
+        user_id:
+          type: string
+        global_preferences:
+          type: object
+          properties:
+            quiet_hours:
+              type: object
+              properties:
+                start: { type: string, example: '22:00' }
+                end: { type: string, example: '07:30' }
+                timezone: { type: string, example: Asia/Kolkata }
+            language: { type: string, example: hi }
+            digest_mode: { type: string, enum: [none, hourly, daily] }
+        category_preferences:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string, example: TXNX }
+              channels:
+                $ref: '#/components/schemas/ChannelToggles'
+              digest_mode: { type: string, enum: [immediate, hourly, daily] }
+        regulatory_overrides:
+          type: array
+          items:
+            type: object
+            properties:
+              event_type: { type: string, example: RISK-001 }
+              channels:
+                type: array
+                items: { type: string }
+              cannot_disable: { type: boolean }
+        updated_at:
+          type: string
+          format: date-time
+    PreferenceUpdateRequest:
+      type: object
+      required: [category, channels]
+      properties:
+        category: { type: string, example: MKTX }
+        channels:
+          $ref: '#/components/schemas/ChannelToggles'
+        digest_mode: { type: string, enum: [immediate, hourly, daily] }
+    PreferenceUpdateResponse:
+      type: object
+      properties:
+        status: { type: string, example: updated }
+        category: { type: string }
+        warnings:
+          type: array
+          items: { type: string }
+        cache_invalidated: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    NotificationDetail:
+      type: object
+      properties:
+        notification_id: { type: string }
+        event_type: { type: string }
+        user_id: { type: string }
+        channel: { type: string }
+        priority: { type: integer }
+        status: { type: string, example: DELIVERED }
+        template_id: { type: string, example: RISK-001-v3 }
+        provider: { type: string, example: msg91 }
+        external_id: { type: string }
+        delivery_attempts: { type: integer }
+        rendered_content:
+          type: object
+          properties:
+            body: { type: string }
+        state_history:
+          type: array
+          items:
+            type: object
+            properties:
+              status: { type: string }
+              timestamp: { type: string, format: date-time }
+              actor: { type: string }
+              metadata:
+                type: object
+                additionalProperties: true
+        compliance:
+          type: object
+          properties:
+            dnd_checked: { type: boolean }
+            dnd_check_timestamp: { type: string, format: date-time }
+            dnd_result: { type: string, example: NOT_REGISTERED }
+            classification: { type: string, enum: [TRANSACTIONAL, PROMOTIONAL] }
+            regulatory_override: { type: boolean }
+            frequency_cap_checked: { type: boolean }
+            frequency_cap_result: { type: string, example: WITHIN_LIMITS }
+        cost_paisa: { type: integer }
+        created_at: { type: string, format: date-time }
+        delivered_at: { type: string, format: date-time }
+        latency_ms: { type: integer }
+    DeliveryRates:
+      type: object
+      properties:
+        period:
+          type: object
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+        summary:
+          type: object
+          properties:
+            total_sent: { type: integer }
+            total_delivered: { type: integer }
+            total_read: { type: integer }
+            overall_delivery_rate: { type: number }
+            overall_read_rate: { type: number }
+        by_channel:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              sent: { type: integer }
+              delivered: { type: integer }
+              rate: { type: number }
+        by_priority:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              sent: { type: integer }
+              delivered: { type: integer }
+              rate: { type: number }
+              p99_latency_ms: { type: integer }
+        frequency_cap_hits:
+          type: object
+          properties:
+            total: { type: integer }
+            percentage_of_users_hitting_cap: { type: number }
+        dnd_blocks:
+          type: object
+          properties:
+            total: { type: integer }
+            promotional_blocked: { type: integer }
+            transactional_blocked: { type: integer }
+        cost_summary:
+          type: object
+          properties:
+            total_inr: { type: number }
+            per_notification_avg_paisa: { type: number }
