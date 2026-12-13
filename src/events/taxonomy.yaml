@@ -1,0 +1,257 @@
+# Event taxonomy - 25 financial event types (brief Section A2)
+# Channels: sms, email, push, whatsapp, in_app, call (call = IVR/voice escalation).
+# classification: TRANSACTIONAL events are DND-exempt; PROMOTIONAL are DND-filtered.
+# Advisory/engagement events are treated as promotional for DND unless a regulatory
+# mandate applies; final classification is enforced in the compliance module (Day 6).
+version: 1
+events:
+  - code: TXNX-001
+    name: Buy Order Executed
+    category: TXNX
+    category_name: "Transaction"
+    urgency: HIGH
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push, email]
+    max_latency: "<30s"
+    personalisation_fields: [stock_name, qty, price, total, portfolio_impact]
+  - code: TXNX-002
+    name: Sell Order Executed
+    category: TXNX
+    category_name: "Transaction"
+    urgency: HIGH
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push, email]
+    max_latency: "<30s"
+    personalisation_fields: [stock_name, qty, price, pnl, tax_implication]
+  - code: TXNX-003
+    name: Order Rejected
+    category: TXNX
+    category_name: "Transaction"
+    urgency: HIGH
+    regulatory: "Required"
+    classification: TRANSACTIONAL
+    default_channels: [push, sms]
+    max_latency: "<15s"
+    personalisation_fields: [reason_code, alternative_action, support_link]
+  - code: TXNX-004
+    name: Dividend Credited
+    category: TXNX
+    category_name: "Transaction"
+    urgency: MEDIUM
+    regulatory: "Informational"
+    classification: TRANSACTIONAL
+    default_channels: [email, push]
+    max_latency: "<1h"
+    personalisation_fields: [company, amount, record_date, bank_account]
+  - code: TXNX-005
+    name: Funds Deposited
+    category: TXNX
+    category_name: "Transaction"
+    urgency: HIGH
+    regulatory: "Banking Regulation"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push]
+    max_latency: "<60s"
+    personalisation_fields: [amount, source, available_balance]
+  - code: RISK-001
+    name: Margin Call Warning
+    category: RISK
+    category_name: "Risk & Margin"
+    urgency: CRITICAL
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push, call]
+    max_latency: "<10s"
+    personalisation_fields: [shortfall_amount, deadline, liquidation_risk]
+  - code: RISK-002
+    name: Margin Shortfall
+    category: RISK
+    category_name: "Risk & Margin"
+    urgency: CRITICAL
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push, email, call]
+    max_latency: "<5s"
+    personalisation_fields: [shortfall_amount, action_required, auto_square_off_time]
+  - code: RISK-003
+    name: Position Squared Off
+    category: RISK
+    category_name: "Risk & Margin"
+    urgency: CRITICAL
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push, email]
+    max_latency: "<15s"
+    personalisation_fields: [positions_closed, pnl_impact, remaining_positions]
+  - code: RISK-004
+    name: Portfolio Risk Alert
+    category: RISK
+    category_name: "Risk & Margin"
+    urgency: HIGH
+    regulatory: "Advisory"
+    classification: PROMOTIONAL
+    default_channels: [push, email]
+    max_latency: "<5min"
+    personalisation_fields: [risk_metric_breached, affected_holdings, suggestion]
+  - code: RISK-005
+    name: Concentration Alert
+    category: RISK
+    category_name: "Risk & Margin"
+    urgency: MEDIUM
+    regulatory: "Advisory"
+    classification: PROMOTIONAL
+    default_channels: [email, in_app]
+    max_latency: "<1h"
+    personalisation_fields: [over_concentrated_sector_or_stock, allocation_percent]
+  - code: SIPX-001
+    name: SIP Due Reminder
+    category: SIPX
+    category_name: "SIP & Investment"
+    urgency: MEDIUM
+    regulatory: "Best Practice"
+    classification: TRANSACTIONAL
+    default_channels: [push, whatsapp]
+    max_latency: "T-3 days"
+    personalisation_fields: [fund_name, amount, date, bank_balance_check]
+  - code: SIPX-002
+    name: SIP Executed
+    category: SIPX
+    category_name: "SIP & Investment"
+    urgency: HIGH
+    regulatory: "AMFI Required"
+    classification: TRANSACTIONAL
+    default_channels: [sms, email]
+    max_latency: "<2h"
+    personalisation_fields: [fund_name, units_allotted, nav, total_investment]
+  - code: SIPX-003
+    name: SIP Failed
+    category: SIPX
+    category_name: "SIP & Investment"
+    urgency: HIGH
+    regulatory: "Required"
+    classification: TRANSACTIONAL
+    default_channels: [sms, push, email]
+    max_latency: "<30min"
+    personalisation_fields: [reason, retry_date, action_required]
+  - code: SIPX-004
+    name: SIP Step-Up Reminder
+    category: SIPX
+    category_name: "SIP & Investment"
+    urgency: LOW
+    regulatory: "Advisory"
+    classification: PROMOTIONAL
+    default_channels: [email, in_app]
+    max_latency: "annual"
+    personalisation_fields: [current_amount, suggested_increase, goal_impact]
+  - code: SIPX-005
+    name: Goal Milestone Reached
+    category: SIPX
+    category_name: "SIP & Investment"
+    urgency: LOW
+    regulatory: "Engagement"
+    classification: PROMOTIONAL
+    default_channels: [push, in_app]
+    max_latency: "<4h"
+    personalisation_fields: [goal_name, percent_complete, projected_completion]
+  - code: MKTX-001
+    name: Price Alert Triggered
+    category: MKTX
+    category_name: "Market & Price"
+    urgency: HIGH
+    regulatory: "User-Set"
+    classification: TRANSACTIONAL
+    default_channels: [push, sms]
+    max_latency: "<15s"
+    personalisation_fields: [stock, target_price, current_price, direction]
+  - code: MKTX-002
+    name: Circuit Breaker Hit
+    category: MKTX
+    category_name: "Market & Price"
+    urgency: CRITICAL
+    regulatory: "Exchange Mandate"
+    classification: TRANSACTIONAL
+    default_channels: [push, sms]
+    max_latency: "<10s"
+    personalisation_fields: [stock, circuit_level, trading_halt_duration]
+  - code: MKTX-003
+    name: Market Open/Close
+    category: MKTX
+    category_name: "Market & Price"
+    urgency: LOW
+    regulatory: "Engagement"
+    classification: PROMOTIONAL
+    default_channels: [push]
+    max_latency: "at event time"
+    personalisation_fields: [index_levels, portfolio_overnight_change]
+  - code: MKTX-004
+    name: 52-Week High/Low
+    category: MKTX
+    category_name: "Market & Price"
+    urgency: MEDIUM
+    regulatory: "Advisory"
+    classification: PROMOTIONAL
+    default_channels: [push, email]
+    max_latency: "<30min"
+    personalisation_fields: [stock, new_milestone, holding_status]
+  - code: MKTX-005
+    name: Earnings Announcement
+    category: MKTX
+    category_name: "Market & Price"
+    urgency: MEDIUM
+    regulatory: "Advisory"
+    classification: PROMOTIONAL
+    default_channels: [email, in_app]
+    max_latency: "T-1 day"
+    personalisation_fields: [company, date, expected_eps, historical_eps]
+  - code: REGX-001
+    name: KYC Expiry Warning
+    category: REGX
+    category_name: "Regulatory & Compliance"
+    urgency: HIGH
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [sms, email, push]
+    max_latency: "T-30/T-15/T-7 days"
+    personalisation_fields: [expiry_date, documents_needed, submission_link]
+  - code: REGX-002
+    name: Nominee Update Reminder
+    category: REGX
+    category_name: "Regulatory & Compliance"
+    urgency: MEDIUM
+    regulatory: "SEBI Circular"
+    classification: TRANSACTIONAL
+    default_channels: [email, push]
+    max_latency: "quarterly"
+    personalisation_fields: [current_nominee_status, deadline, link]
+  - code: REGX-003
+    name: Contract Note Generated
+    category: REGX
+    category_name: "Regulatory & Compliance"
+    urgency: HIGH
+    regulatory: "SEBI Mandatory"
+    classification: TRANSACTIONAL
+    default_channels: [email]
+    max_latency: "T+1 EOD"
+    personalisation_fields: [trade_date, pdf_attachment, summary]
+  - code: REGX-004
+    name: Tax Statement Available
+    category: REGX
+    category_name: "Regulatory & Compliance"
+    urgency: MEDIUM
+    regulatory: "IT Act Required"
+    classification: TRANSACTIONAL
+    default_channels: [email, in_app]
+    max_latency: "quarterly"
+    personalisation_fields: [period, download_link, key_figures]
+  - code: REGX-005
+    name: Regulatory Policy Change
+    category: REGX
+    category_name: "Regulatory & Compliance"
+    urgency: LOW
+    regulatory: "Informational"
+    classification: TRANSACTIONAL
+    default_channels: [email]
+    max_latency: "<24h"
+    personalisation_fields: [change_summary, impact_on_user, effective_date]
