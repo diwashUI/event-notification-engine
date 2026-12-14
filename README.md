@@ -12,10 +12,16 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 1 of 15: project setup and architecture design. Infrastructure definitions,
-event taxonomy, API contracts, and architecture docs are in place. Feature
-modules land day by day; see the plan in the project notes and `CHANGELOG.md`
-(completed on Day 15).
+Day 2 of 15: database schema and event models. Plain SQL migrations for all
+eight tables (users, notifications monthly-partitioned by `created_at`,
+notification_state_log, dead_letter_queue, user_preferences, templates,
+delivery_providers, consent_records), a deterministic 1,000-user seed
+generator, TypeScript interfaces and Zod validators for all 25 events, an
+event factory, and validator unit tests. See
+[docs/database-schema.md](docs/database-schema.md). Migrations have not been
+executed yet: Docker is not available on the development VM, so first real
+execution waits for the Compose stack. Feature modules land day by day; see
+`CHANGELOG.md`.
 
 ## Architecture
 
