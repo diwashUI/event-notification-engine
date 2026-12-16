@@ -1,7 +1,8 @@
 /**
  * Event-Driven Notification Engine (Zetheta Project 1D, BE-6B).
- * Day 1: project setup and architecture design. Feature modules are
- * implemented day by day per the 15-day plan; see docs/architecture.md.
+ * Feature modules are implemented day by day per the 15-day plan;
+ * see docs/architecture.md. Day 3: Kafka ingestion pipeline with
+ * enrichment, A3.2 routing and Redis dedup (docs/ingestion-pipeline.md).
  */
 
 export const SERVICE_NAME = 'event-notification-engine';
