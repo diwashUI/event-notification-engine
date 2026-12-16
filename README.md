@@ -12,15 +12,21 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 2 of 15: database schema and event models. Plain SQL migrations for all
-eight tables (users, notifications monthly-partitioned by `created_at`,
-notification_state_log, dead_letter_queue, user_preferences, templates,
-delivery_providers, consent_records), a deterministic 1,000-user seed
-generator, TypeScript interfaces and Zod validators for all 25 events, an
-event factory, and validator unit tests. See
-[docs/database-schema.md](docs/database-schema.md). Migrations have not been
-executed yet: Docker is not available on the development VM, so first real
-execution waits for the Compose stack. Feature modules land day by day; see
+Day 3 of 15: event ingestion pipeline. Kafka topic configuration
+(`notification-events` partitioned by `user_id`, `notification-critical`,
+`notification-dlq`), an idempotent producer, a consumer group with manual
+offset commits (at-least-once), JSON serialisation with exported JSON
+Schema and Avro envelope definitions, user-context enrichment with the
+preference hierarchy, the A3.2 routing engine (regulatory mandate, user
+preferences, delivery optimisation, cost optimisation), and Redis-style
+TTL dedup claims. See
+[docs/ingestion-pipeline.md](docs/ingestion-pipeline.md). Docker, Kafka
+and Redis are not available on the development VM, so the pipeline runs
+against in-memory fakes behind broker/store interfaces and integration
+tests verify the semantics; no live broker has run yet. Day 2 delivered
+the database schema, seed generator, event models and validators (see
+[docs/database-schema.md](docs/database-schema.md); migrations also wait
+for the Compose stack). Feature modules land day by day; see
 `CHANGELOG.md`.
 
 ## Architecture
