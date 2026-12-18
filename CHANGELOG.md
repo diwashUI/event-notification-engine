@@ -3,6 +3,38 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 4 - 2026-12-18 - Template engine and personalisation
+
+- Handlebars engine (`src/templates/engine/`): isolated instance with
+  currency (Indian grouping; `Rs.` form on English SMS to stay GSM-7),
+  number, percent, date/datetime, truncation, join and case helpers,
+  reading locale/channel from render data.
+- Registry with versioning and A/B selection: locale first with English
+  fallback, then highest active version, then deterministic FNV-1a user
+  bucketing. `TXNX-001-v2` and `RISK-001-v2` English refreshes plus 50%
+  A/B challengers for SIPX-001 (push/WhatsApp) and MKTX-001 (push).
+- Personalisation pipeline: payload context, derived fields (first
+  name, localised time-of-day greeting, profit/loss direction, remaining
+  percent, direction/milestone labels, index summary, hours remaining),
+  missing-data defaults. Required-field validation raises a typed error
+  listing every gap; a placeholder audit test proves templates only
+  reference declared or derived fields. Email output is HTML-escaped,
+  plain-text channels render literally.
+- Localisation (`src/templates/locales/`): en/hi/mr/ta/te strings and
+  fallback chain. Catalogue (`src/templates/definitions/`): authored
+  copy for all 25 events in all five locales, expanded per taxonomy
+  channel into 284 definitions mirroring the Day 2 `templates` table.
+  Non-English copy is example translation needing native review,
+  recorded in `docs/template-engine.md`.
+- SMS truncation: GSM-7/UCS-2 detection, 160/70 single-segment budgets,
+  trailing-sentence dropping then word-boundary ellipsis, render
+  metadata reported per message.
+- Exported `.hbs` examples in `templates/`, asserted against the
+  registry in tests so they cannot drift.
+- AI acceleration: engine modules, five-locale copy, tests and docs
+  drafted with AI assistance and reviewed against the brief Day 4 scope
+  and taxonomy channels.
+
 ## Day 3 - 2026-12-16 - Event ingestion pipeline
 
 - Kafka configuration (`src/config/kafka.ts`): `notification-events`
