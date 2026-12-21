@@ -3,6 +3,37 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 5 - 2026-12-21 - User preference system
+
+- Preference service (`src/preferences/`): hierarchy resolver (system
+  defaults -> segment overrides -> user global -> user per-category ->
+  regulatory override applied last at resolve/route time, never
+  stored), default-on-first-access row creation mirroring the Day 2
+  `user_preferences` table, version bump per update.
+- Cache-first reads under `prefs:<userId>` (5-minute TTL, labelled
+  assumption), invalidation on every PUT; Redis implementation over a
+  minimal GET/SET PX/DEL client shape plus in-memory fake with
+  injectable clock. No Redis, PostgreSQL or Docker on the dev VM;
+  recorded honestly in `docs/preference-system.md`.
+- REST API (`src/api/routes/preferences.ts`, Zod validators in
+  `src/api/validators/preferences.ts`): Appendix A
+  `GET`/`PUT /api/v1/users/:userId/preferences`; PUT returns
+  `warnings` (mandated-channel opt-outs, e.g. SMS for RISK-001) and
+  `cache_invalidated`; 422 `VALIDATION_FAILED` with details and
+  request_id. No web framework installed yet, so handlers are
+  framework-agnostic with a node:http adapter exercised over real
+  HTTP in integration tests.
+- Digest modes immediate/hourly/daily per category with global
+  fallback; CRITICAL bypasses digest. Preference analytics counters
+  (reads, cache hit rate, defaults created, updates, opt-outs by
+  channel/category, digest choices) with a query function for Day 10.
+- Routing integration via `toResolvedPreferences`: stored preferences
+  steer non-mandatory routing, mandates override them (tested end to
+  end through enrichment and the Day 3 routing engine).
+- AI acceleration: preference modules, API, tests and docs drafted
+  with AI assistance and reviewed against brief Day 5 scope and
+  Appendix A contracts.
+
 ## Day 4 - 2026-12-18 - Template engine and personalisation
 
 - Handlebars engine (`src/templates/engine/`): isolated instance with

@@ -12,7 +12,20 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 4 of 15: template engine and personalisation. Handlebars with
+Day 5 of 15: user preference system. Preference REST API
+(`GET`/`PUT /api/v1/users/:userId/preferences`, Appendix A shape, PUT
+returns warnings and `cache_invalidated`), hierarchy resolver (system
+defaults, segment overrides, user explicit, regulatory override last
+and never stored), cache-first reads with invalidation on update,
+default preferences created on first access, per-category digest
+modes (immediate/hourly/daily, CRITICAL bypasses), preference
+analytics counters, and routing integration so stored preferences
+steer non-mandatory events but never mandates. See
+[docs/preference-system.md](docs/preference-system.md). No web
+framework is installed yet, so handlers are framework-agnostic with a
+node:http adapter; PostgreSQL and Redis are in-memory fakes behind
+interfaces on this VM. Day 4 delivered the template engine and
+personalisation. Handlebars with
 currency/date/truncation helpers, a template registry with versioning
 (`EVENTCODE-vN`) and deterministic A/B selection, required-field
 validation, a personalisation pipeline (derived fields, localised
