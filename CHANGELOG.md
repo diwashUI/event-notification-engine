@@ -3,6 +3,38 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 6 - 2026-12-23 - DND compliance and frequency capping
+
+- DND (`src/compliance/dnd/`): simulated TRAI registry mirror with
+  daily refresh (injected loader, reload only when 24h stale),
+  per-number lookup cache, TRANSACTIONAL exempt / PROMOTIONAL
+  blocked for Category 1 (financial) registrations, other-category
+  registrations still reachable. Classification from the Day 2
+  taxonomy.
+- Consent: append-only immutable audit log mirroring the Day 2
+  `consent_records` table, classification-scoped records, separate
+  WhatsApp opt-in (SMS consent never implies it), promotional SMS
+  requires opt-in, regulatory-mandatory bypasses transactional
+  opt-out with audit (labelled assumptions in `docs/compliance.md`).
+- Frequency caps (`src/compliance/frequency-cap/`): global 12/day
+  rolling 24h (CRITICAL bypass), per-channel SMS 5 / Push 8 /
+  Email 3 (regulatory bypass), per-category 3/hour (margin calls
+  always sent), 15min same-event cooldown configurable per type,
+  digest suggestion past 8/day. Atomic check-and-record simulated
+  synchronously in-process; Redis Lua production sketch exported
+  and documented, not run (no Redis/Docker on the dev VM).
+- Quiet hours (`src/compliance/quiet-hours/`): default 21:00-08:00
+  user IANA timezone via Intl, minimum 6-hour enforced window,
+  queue to active-window start, CRITICAL bypass with audit, morning
+  digest when more than 5 queued.
+- Compliance gate (`src/compliance/compliance-gate.ts`): quiet
+  hours, consent, cap peek, then DND last before SMS dispatch;
+  caps recorded only on a full clear. `guardSmsDispatch` is the
+  send-time hook Day 7 providers must call.
+- 49 new tests (brief minimum 25). AI acceleration: compliance
+  modules, tests and docs drafted with AI assistance and reviewed
+  against brief Day 6 scope and Part A rules.
+
 ## Day 5 - 2026-12-21 - User preference system
 
 - Preference service (`src/preferences/`): hierarchy resolver (system

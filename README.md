@@ -12,7 +12,23 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 5 of 15: user preference system. Preference REST API
+Day 6 of 15: DND compliance and frequency capping. TRAI DND
+registry mirror with simulated daily refresh and lookup cache,
+TRANSACTIONAL/PROMOTIONAL classification (transactional exempt,
+promotional blocked for Category 1 registrations), immutable
+consent audit log with separate WhatsApp opt-in, DND check as the
+last step before SMS dispatch (`guardSmsDispatch` hook for Day 7
+providers), frequency caps (global 12/day rolling 24h with CRITICAL
+bypass, SMS 5 / Push 8 / Email 3 with regulatory bypass,
+per-category 3/hour with margin calls always sent, 15-minute
+same-event cooldown, digest suggestion past 8/day), and quiet hours
+(default 21:00-08:00 user IANA timezone, minimum 6-hour window,
+queue to active window, CRITICAL bypass with audit, morning digest
+past 5 queued). See [docs/compliance.md](docs/compliance.md).
+Registry, cache, cap store and queue are in-memory fakes behind
+interfaces on this VM; atomic cap semantics are simulated in-process
+(Redis Lua sketch documented, not run). Day 5 delivered the user
+preference system. Preference REST API
 (`GET`/`PUT /api/v1/users/:userId/preferences`, Appendix A shape, PUT
 returns warnings and `cache_invalidated`), hierarchy resolver (system
 defaults, segment overrides, user explicit, regulatory override last
