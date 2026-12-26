@@ -17,7 +17,6 @@ import {
   Msg91SmsProvider,
   TwilioSmsProvider,
   WhatsAppProvider,
-  createDefaultRegistry,
   parseMsg91Dlr,
   parseWhatsAppStatus,
   type DeliveryRequest,
