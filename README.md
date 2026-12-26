@@ -12,7 +12,20 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 6 of 15: DND compliance and frequency capping. TRAI DND
+Day 7 of 15: multi-channel delivery providers. MSG91 and Twilio
+SMS (failover order, DND guard re-run at dispatch), email
+(Nodemailer/Ethereal shape), FCM HTTP v1 push, WhatsApp Cloud API
+and in-app (Socket.io shape) behind the brief A3.3
+send/status/validate/quota interface, with per-provider rate
+limiting, daily quota accounting, idempotency-key dedup, DLR and
+status-webhook parsing, health checks, and circuit breaking (5
+failures in 60s opens, 60s open, single half-open probe). No
+provider credentials exist on the dev VM, so providers default to
+mock transports speaking the real wire shapes and only call
+sandbox endpoints when env credentials are present; Nodemailer
+and Socket.io are interface-shaped fakes, not installed deps. See
+[docs/delivery-providers.md](docs/delivery-providers.md). Day 6
+delivered DND compliance and frequency capping. TRAI DND
 registry mirror with simulated daily refresh and lookup cache,
 TRANSACTIONAL/PROMOTIONAL classification (transactional exempt,
 promotional blocked for Category 1 registrations), immutable

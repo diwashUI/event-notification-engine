@@ -3,6 +3,35 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 7 - 2026-12-26 - Multi-channel delivery providers
+
+- DeliveryProvider interface (brief A3.3) in
+  `src/delivery/providers/`: send / getStatus / validateRecipient /
+  getQuota plus healthCheck, shared base pipeline with recipient
+  validation, per-provider rate limiting, daily quota accounting,
+  idempotency-key dedup and classified retryable/permanent results.
+- Providers: MSG91 SMS (transactional route, sender ZTHETA) and
+  Twilio SMS fallback, email over a Nodemailer-shaped
+  MailTransport (Ethereal-style mock), FCM HTTP v1 push, WhatsApp
+  Cloud API (text + template), in-app over a Socket.io-shaped
+  emitter. SMS providers re-run the Day 6 DND guard at dispatch.
+  DLR/status parsing for MSG91, Twilio and WhatsApp webhooks.
+- Circuit breaker (`src/delivery/circuit-breaker/`): brief
+  thresholds, 5 failures in 60s opens, 60s OPEN, single HALF_OPEN
+  probe; permanent errors never trip it. Registry maps channel to
+  providers in failover order, failover itself is Day 8; APNS gap
+  recorded, not faked.
+- No provider credentials on the dev VM and none invented: mock
+  transports speaking the real wire shapes by default, sandbox
+  calls only when env credentials are present (not run live).
+  Nodemailer/Socket.io not installed; interface-shaped fakes
+  instead of deps that could only run mocked. Honest limits in
+  `docs/delivery-providers.md`.
+- 44 new tests (9 circuit breaker unit, 35 mock-server provider
+  integration). AI acceleration: provider modules, tests and docs
+  drafted with AI assistance and reviewed against brief Day 7
+  scope and Section A3.3.
+
 ## Day 6 - 2026-12-23 - DND compliance and frequency capping
 
 - DND (`src/compliance/dnd/`): simulated TRAI registry mirror with
