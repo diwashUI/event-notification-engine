@@ -12,7 +12,18 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 7 of 15: multi-channel delivery providers. MSG91 and Twilio
+Day 8 of 15: delivery routing and failover. Priority-weighted
+channel scoring by urgency (delivery, latency, engagement, cost;
+weights labelled assumptions), provider failover MSG91 -> Twilio
+and FCM -> APNS (APNS provider built today, per-provider device
+token), per-provider circuit thresholds, CRITICAL/HIGH parallel
+fan-out versus MEDIUM/LOW first-success channel failover, DND
+blocks that never fail over, idempotency keys reused through the
+provider switch with replay protection, and ack tracking that
+folds provider callbacks monotonically. Proven by failover
+simulation tests against scripted mock transports; no live
+provider ran. See [docs/routing-failover.md](docs/routing-failover.md).
+Day 7 delivered multi-channel delivery providers. MSG91 and Twilio
 SMS (failover order, DND guard re-run at dispatch), email
 (Nodemailer/Ethereal shape), FCM HTTP v1 push, WhatsApp Cloud API
 and in-app (Socket.io shape) behind the brief A3.3

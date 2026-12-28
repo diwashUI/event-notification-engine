@@ -3,6 +3,41 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 8 - 2026-12-28 - Delivery routing and failover
+
+- Priority-weighted channel scoring (`channel-scoring.ts`):
+  delivery rate, latency, engagement and cost weighted by urgency
+  (CRITICAL ignores cost; LOW weights it 0.45). Brief gives no
+  numbers, weights are labelled assumptions in one table. Day 3
+  routing now orders by this score.
+- Failover engine (`failover-engine.ts`): provider failover
+  MSG91 -> Twilio and FCM -> APNS on retryable failure, circuit
+  open and quota exhaustion; permanent failures stop the channel;
+  a DND block never fails over. CRITICAL/HIGH and mandatory
+  events fan out to all channels in parallel (call recorded
+  no_provider, no voice provider in the brief); MEDIUM/LOW try
+  channels in score order until one accepts. Idempotency key
+  derived per channel and reused across providers; completed
+  fan-outs replay from cache, all-failed fan-outs stay retryable
+  for Day 9.
+- APNS provider (`apns-provider.ts`, priority 2 behind FCM) with
+  per-provider recipient override, since an FCM token is not an
+  APNS token. JWT minting from a .p8 key not modelled; token
+  injected via env, mock transport by default.
+- Per-provider circuit thresholds: brief example 5/60s/60s for
+  MSG91, Twilio, FCM, APNS, WhatsApp; email 10/60s/120s and
+  in-app 20/60s/30s as labelled assumptions; all overridable.
+- Ack tracker (`ack-tracker.ts`): attempts registered by provider
+  message id, callbacks fold monotonically
+  accepted -> sent -> delivered -> read, out-of-order and
+  post-delivery failures recorded as conflicts, orphan callbacks
+  unmatched. Provider-failover sequence diagram added
+  (Appendix B).
+- 17 new tests (6 scoring unit, 11 failover simulation). AI
+  acceleration: engine, tracker, APNS provider, tests and docs
+  drafted with AI assistance and reviewed against brief Day 8
+  scope.
+
 ## Day 7 - 2026-12-26 - Multi-channel delivery providers
 
 - DeliveryProvider interface (brief A3.3) in
