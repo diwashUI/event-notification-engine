@@ -42,6 +42,12 @@ export interface ChannelTarget {
   channel: Channel;
   /** Channel address: E.164 phone, email, device token, or user id. */
   recipient: string;
+  /**
+   * Per-provider address override. Push needs this: an FCM
+   * registration token is not an APNS device token, so FCM -> APNS
+   * failover must send to the APNS token stored for the device.
+   */
+  recipientsByProvider?: Readonly<Record<string, string>> | undefined;
   subject?: string | undefined;
   title?: string | undefined;
   body: string;
@@ -243,7 +249,7 @@ export class FailoverEngine {
     for (const provider of providers) {
       const deliveryRequest: DeliveryRequest = {
         notificationId: request.notificationId,
-        recipient: target.recipient,
+        recipient: target.recipientsByProvider?.[provider.key] ?? target.recipient,
         subject: target.subject,
         title: target.title,
         body: target.body,
