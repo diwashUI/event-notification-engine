@@ -116,6 +116,7 @@ describe('provider registry', () => {
     expect(registry.forChannel('sms').map((p) => p.key)).toEqual(['msg91', 'twilio']);
     expect(registry.primary('sms')?.key).toBe('msg91');
     expect(registry.primary('push')?.key).toBe('fcm');
+    expect(registry.forChannel('push').map((p) => p.key)).toEqual(['fcm', 'apns']);
     expect(registry.primary('email')?.key).toBe('email-smtp');
     expect(registry.primary('whatsapp')?.key).toBe('whatsapp-cloud');
     expect(registry.primary('in_app')?.key).toBe('in-app-socket');
@@ -125,7 +126,7 @@ describe('provider registry', () => {
     const registry = createDefaultRegistry({});
     expect(registry.all().every((p) => p.mode === 'mock')).toBe(true);
     const health = await registry.healthCheckAll();
-    expect(health).toHaveLength(6);
+    expect(health).toHaveLength(7); // APNS added Day 8
     expect(health.every((h) => h.healthy)).toBe(true);
     expect(health.every((h) => h.detail.includes('mock') || h.detail.includes('in-memory'))).toBe(
       true,
