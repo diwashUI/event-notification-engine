@@ -1,6 +1,7 @@
 /**
  * Channel routing engine (brief Section A3.2 decision matrix, Day 3;
- * priority-weighted scoring is refined on Day 8).
+ * ordering refined Day 8 to priority-weighted channel scoring,
+ * see channel-scoring.ts).
  *
  * Decisions are evaluated in the brief's priority order and every channel
  * gets an explainable decision record:
@@ -24,25 +25,9 @@
  */
 import type { Channel, EventDefinition } from '../../events/models/event-types';
 import type { EnrichedEvent, UserContext } from '../engine/enrichment';
+import { CHANNEL_CHARACTERISTICS, scoreChannel } from './channel-scoring';
 
-export interface ChannelCharacteristics {
-  /** A3.1 average delivery time, seconds (midpoint of the brief's range). */
-  avgDeliverySeconds: number;
-  /** A3.1 delivery rate 0..1 (midpoint). */
-  deliveryRate: number;
-  /** A3.1 cost per message in paisa (midpoint; push/in-app free). */
-  costPaisa: number;
-}
-
-/** Brief Section A3.1 channel selection matrix, midpoints. */
-export const CHANNEL_CHARACTERISTICS: Readonly<Record<Channel, ChannelCharacteristics>> = {
-  sms: { avgDeliverySeconds: 6.5, deliveryRate: 0.965, costPaisa: 20 },
-  email: { avgDeliverySeconds: 30, deliveryRate: 0.9, costPaisa: 3 },
-  push: { avgDeliverySeconds: 0.5, deliveryRate: 0.7, costPaisa: 0 },
-  whatsapp: { avgDeliverySeconds: 3.5, deliveryRate: 0.925, costPaisa: 55 },
-  in_app: { avgDeliverySeconds: 0, deliveryRate: 1, costPaisa: 0 },
-  call: { avgDeliverySeconds: 30, deliveryRate: 0.775, costPaisa: 225 },
-};
+export { CHANNEL_CHARACTERISTICS, type ChannelCharacteristics } from './channel-scoring';
 
 /**
  * Regulatory strings in the taxonomy that make the default channels
@@ -63,7 +48,7 @@ export interface ChannelDecision {
   action: 'include' | 'exclude';
   layer: RoutingLayer;
   reason: string;
-  /** Delivery score used for ordering (engagement or A3.1 rate). */
+  /** Priority-weighted channel score used for ordering (Day 8). */
   score: number;
   costPaisa: number;
   warning?: string | undefined;
@@ -95,8 +80,14 @@ function contactable(channel: Channel, user: UserContext): boolean {
   }
 }
 
-function deliveryScore(channel: Channel, user: UserContext): number {
-  return user.engagement?.[channel] ?? CHANNEL_CHARACTERISTICS[channel].deliveryRate;
+function deliveryScore(
+  channel: Channel,
+  user: UserContext,
+  urgency: EnrichedEvent['definition']['urgency'],
+): number {
+  // Day 8: priority-weighted score (delivery, latency, engagement,
+  // cost) instead of engagement alone.
+  return scoreChannel(channel, urgency, user.engagement).total;
 }
 
 /** Expensive channels dropped for non-urgent events when covered cheaply. */
@@ -111,7 +102,7 @@ export function routeEvent(enriched: EnrichedEvent): RoutingDecision {
   for (const channel of definition.defaultChannels) {
     const base = {
       channel,
-      score: deliveryScore(channel, user),
+      score: deliveryScore(channel, user, definition.urgency),
       costPaisa: CHANNEL_CHARACTERISTICS[channel].costPaisa,
     };
     if (mandatory) {
@@ -194,7 +185,7 @@ export function routeEvent(enriched: EnrichedEvent): RoutingDecision {
       action: 'include',
       layer: 'fallback',
       reason: 'all default channels excluded; in-app fallback so the event is not lost',
-      score: deliveryScore('in_app', user),
+      score: deliveryScore('in_app', user, definition.urgency),
       costPaisa: 0,
     };
     decisions.push(fallback);
