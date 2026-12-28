@@ -1,8 +1,7 @@
 /**
  * Push provider (brief Day 7): Firebase Cloud Messaging HTTP v1
- * test shape. APNS is the brief's failover target for FCM; it is
- * not built today (Day 8 failover), and the registry documents the
- * gap rather than faking a second push provider.
+ * test shape. APNS, the brief's failover target for FCM, lands on
+ * Day 8 in apns-provider.ts (priority 2 behind this provider).
  *
  * No Firebase project or service account exists on the dev VM.
  * Without FCM_PROJECT_ID + FCM_ACCESS_TOKEN in env the provider
@@ -16,7 +15,11 @@
  * last-known send record; delivery confirmation would come from
  * client-side receipts, out of scope for Day 7.
  */
-import { BaseDeliveryProvider, type ProviderSendOutcome } from './base-provider';
+import {
+  BaseDeliveryProvider,
+  type CircuitBreakerOptions,
+  type ProviderSendOutcome,
+} from './base-provider';
 import {
   ProviderError,
   asString,
@@ -36,6 +39,8 @@ export interface FcmOptions {
   rateLimitPerMinute?: number | undefined;
   dailyQuota?: number | null | undefined;
   now?: (() => number) | undefined;
+  /** Per-provider circuit thresholds (Day 8); defaults labelled in docs. */
+  circuitBreaker?: CircuitBreakerOptions | undefined;
 }
 
 let mockSequence = 0;
@@ -58,6 +63,12 @@ export class FcmPushProvider extends BaseDeliveryProvider {
       rateLimitPerMinute: options.rateLimitPerMinute ?? 600,
       dailyQuota: options.dailyQuota === undefined ? null : options.dailyQuota,
       now: options.now,
+      circuitBreaker: {
+        failureThreshold: 5,
+        windowMs: 60_000,
+        openMs: 60_000,
+        ...options.circuitBreaker,
+      },
     });
     this.projectId = options.projectId ?? 'wealthbridge-test';
     this.accessToken = options.accessToken;

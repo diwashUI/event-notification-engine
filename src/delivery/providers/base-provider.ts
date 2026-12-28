@@ -32,6 +32,8 @@ import {
   type RecipientValidation,
 } from './types';
 
+export type { CircuitBreakerOptions };
+
 export interface BaseProviderOptions {
   rateLimitPerMinute: number;
   /** Daily send quota; null models no provider-side cap. */

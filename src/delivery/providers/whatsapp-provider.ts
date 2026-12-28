@@ -13,7 +13,11 @@
  * is set (required outside the window; template approval itself
  * happens in Meta Business Manager, out of scope here).
  */
-import { BaseDeliveryProvider, type ProviderSendOutcome } from './base-provider';
+import {
+  BaseDeliveryProvider,
+  type CircuitBreakerOptions,
+  type ProviderSendOutcome,
+} from './base-provider';
 import { validateIndianMobile } from './sms-provider';
 import {
   ProviderError,
@@ -37,6 +41,8 @@ export interface WhatsAppOptions {
   rateLimitPerMinute?: number | undefined;
   dailyQuota?: number | null | undefined;
   now?: (() => number) | undefined;
+  /** Per-provider circuit thresholds (Day 8); defaults labelled in docs. */
+  circuitBreaker?: CircuitBreakerOptions | undefined;
 }
 
 let mockSequence = 0;
@@ -59,6 +65,12 @@ export class WhatsAppProvider extends BaseDeliveryProvider {
       rateLimitPerMinute: options.rateLimitPerMinute ?? 600,
       dailyQuota: options.dailyQuota === undefined ? 10_000 : options.dailyQuota,
       now: options.now,
+      circuitBreaker: {
+        failureThreshold: 5,
+        windowMs: 60_000,
+        openMs: 60_000,
+        ...options.circuitBreaker,
+      },
     });
     this.accessToken = options.accessToken;
     this.phoneNumberId = options.phoneNumberId ?? 'test-phone-number-id';

@@ -5,10 +5,10 @@
  * over: choosing the next provider on a retryable failure, with
  * idempotency across the switch, is the Day 8 routing engine.
  *
- * Known gap, recorded not faked: the brief's push failover pair is
- * FCM -> APNS, but no APNS provider exists yet, so push has a
- * single registered provider until Day 8 decides its shape.
+ * Day 8 registers the APNS provider behind FCM, completing the
+ * brief's push failover pair FCM -> APNS (MSG91 -> Twilio for SMS).
  */
+import { ApnsPushProvider } from './apns-provider';
 import { EmailProvider } from './email-provider';
 import { InAppProvider } from './in-app-provider';
 import { FcmPushProvider } from './push-provider';
@@ -66,6 +66,7 @@ export function createDefaultRegistry(
     .register(TwilioSmsProvider.fromEnv(env, smsGuard))
     .register(EmailProvider.fromEnv(env))
     .register(FcmPushProvider.fromEnv(env))
+    .register(ApnsPushProvider.fromEnv(env))
     .register(WhatsAppProvider.fromEnv(env))
     .register(new InAppProvider());
 }

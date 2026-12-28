@@ -12,7 +12,11 @@
  * and returns preview-style message ids. Recorded honestly in
  * docs/delivery-providers.md; no live mail has been sent.
  */
-import { BaseDeliveryProvider, type ProviderSendOutcome } from './base-provider';
+import {
+  BaseDeliveryProvider,
+  type CircuitBreakerOptions,
+  type ProviderSendOutcome,
+} from './base-provider';
 import {
   ProviderError,
   type DeliveryRequest,
@@ -84,6 +88,8 @@ export interface EmailOptions {
   rateLimitPerMinute?: number | undefined;
   dailyQuota?: number | null | undefined;
   now?: (() => number) | undefined;
+  /** Per-provider circuit thresholds (Day 8); defaults labelled in docs. */
+  circuitBreaker?: CircuitBreakerOptions | undefined;
 }
 
 export class EmailProvider extends BaseDeliveryProvider {
@@ -101,6 +107,12 @@ export class EmailProvider extends BaseDeliveryProvider {
       rateLimitPerMinute: options.rateLimitPerMinute ?? 100,
       dailyQuota: options.dailyQuota === undefined ? 50_000 : options.dailyQuota,
       now: options.now,
+      circuitBreaker: {
+        failureThreshold: 10,
+        windowMs: 60_000,
+        openMs: 120_000,
+        ...options.circuitBreaker,
+      },
     });
     this.mailTransport = options.mailTransport ?? new MockMailTransport();
     this.fromAddress = options.fromAddress ?? 'alerts@wealthbridge.example';

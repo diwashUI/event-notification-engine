@@ -15,7 +15,11 @@
  * brief: DND is checked at send time, not route time.
  */
 import type { EventCode } from '../../events/models/event-types';
-import { BaseDeliveryProvider, type ProviderSendOutcome } from './base-provider';
+import {
+  BaseDeliveryProvider,
+  type CircuitBreakerOptions,
+  type ProviderSendOutcome,
+} from './base-provider';
 import {
   ProviderError,
   asString,
@@ -57,6 +61,8 @@ export interface Msg91Options {
   rateLimitPerMinute?: number | undefined;
   dailyQuota?: number | null | undefined;
   now?: (() => number) | undefined;
+  /** Per-provider circuit thresholds (Day 8); defaults labelled in docs. */
+  circuitBreaker?: CircuitBreakerOptions | undefined;
 }
 
 let mockSequence = 0;
@@ -77,6 +83,12 @@ export class Msg91SmsProvider extends BaseDeliveryProvider {
       rateLimitPerMinute: options.rateLimitPerMinute ?? 600,
       dailyQuota: options.dailyQuota === undefined ? 100_000 : options.dailyQuota,
       now: options.now,
+      circuitBreaker: {
+        failureThreshold: 5,
+        windowMs: 60_000,
+        openMs: 60_000,
+        ...options.circuitBreaker,
+      },
     });
     this.authKey = options.authKey;
     this.senderId = options.senderId ?? 'ZTHETA';
@@ -191,6 +203,8 @@ export interface TwilioOptions {
   rateLimitPerMinute?: number | undefined;
   dailyQuota?: number | null | undefined;
   now?: (() => number) | undefined;
+  /** Per-provider circuit thresholds (Day 8); defaults labelled in docs. */
+  circuitBreaker?: CircuitBreakerOptions | undefined;
 }
 
 const TWILIO_STATUS_MAP: Readonly<Record<string, DeliveryStatusValue>> = {
@@ -219,6 +233,12 @@ export class TwilioSmsProvider extends BaseDeliveryProvider {
       rateLimitPerMinute: options.rateLimitPerMinute ?? 60,
       dailyQuota: options.dailyQuota === undefined ? 10_000 : options.dailyQuota,
       now: options.now,
+      circuitBreaker: {
+        failureThreshold: 5,
+        windowMs: 60_000,
+        openMs: 60_000,
+        ...options.circuitBreaker,
+      },
     });
     this.accountSid = options.accountSid;
     this.authToken = options.authToken;

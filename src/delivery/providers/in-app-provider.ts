@@ -17,7 +17,11 @@
  * status distinguishes delivered-now from accepted-for-inbox.
  * Persisting that inbox is not Day 7 scope.
  */
-import { BaseDeliveryProvider, type ProviderSendOutcome } from './base-provider';
+import {
+  BaseDeliveryProvider,
+  type CircuitBreakerOptions,
+  type ProviderSendOutcome,
+} from './base-provider';
 import type { DeliveryRequest, ProviderMode, RecipientValidation } from './types';
 
 export interface InAppPayload {
@@ -62,6 +66,8 @@ export interface InAppOptions {
   emitter?: InAppEmitter | undefined;
   rateLimitPerMinute?: number | undefined;
   now?: (() => number) | undefined;
+  /** Per-provider circuit thresholds (Day 8); defaults labelled in docs. */
+  circuitBreaker?: CircuitBreakerOptions | undefined;
 }
 
 let mockSequence = 0;
@@ -79,6 +85,12 @@ export class InAppProvider extends BaseDeliveryProvider {
       rateLimitPerMinute: options.rateLimitPerMinute ?? 6000,
       dailyQuota: null, // own infrastructure, no provider quota
       now: options.now,
+      circuitBreaker: {
+        failureThreshold: 20,
+        windowMs: 60_000,
+        openMs: 30_000,
+        ...options.circuitBreaker,
+      },
     });
     this.emitter = options.emitter ?? new InMemoryInAppEmitter();
     this.mode = this.emitter instanceof InMemoryInAppEmitter ? 'mock' : 'live';
