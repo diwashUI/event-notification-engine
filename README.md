@@ -12,7 +12,20 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 8 of 15: delivery routing and failover. Priority-weighted
+Day 9 of 15: retry strategy and DLQ. Exponential backoff with
+jitter and the brief A9.1 priority policies (CRITICAL 10 retries
+at 500ms base, LOW 2 at 30s base), Redis sorted-set scheduling
+semantics (ZADD score = retry timestamp, atomic claim of due
+retries) in an in-memory fake, a per-provider retry budget against
+retry storms (CRITICAL bypasses; numbers labelled assumptions,
+the brief gives none), automated DLQ classification
+(transient/permanent/configuration; permanent and configuration
+failures skip retry entirely), a DLQ dashboard API
+(list/filter/manual retry/discard/stats), and depth alerting at
+the brief threshold (depth over 100 for over 5 minutes pages
+on-call). No Redis, RabbitMQ or PostgreSQL ran; fakes sit behind
+the production interfaces. See [docs/retry-dlq.md](docs/retry-dlq.md).
+Day 8 delivered delivery routing and failover. Priority-weighted
 channel scoring by urgency (delivery, latency, engagement, cost;
 weights labelled assumptions), provider failover MSG91 -> Twilio
 and FCM -> APNS (APNS provider built today, per-provider device

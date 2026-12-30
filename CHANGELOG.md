@@ -3,6 +3,38 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 9 - 2026-12-30 - Retry strategy and DLQ
+
+- Backoff and priority policies (`retry-policy.ts`) verbatim from
+  brief Section A9.1, extracted from the brief PDF this run (plan
+  open question 4 closed for A9): CRITICAL 10 retries/500ms base/
+  60s cap, HIGH 5/1s/5min, MEDIUM 3/5s/30min, LOW 2/30s/2h,
+  jitter 0-1000ms. A9.1 labels LOW "(5)" against the API enum
+  LOW=4; discrepancy recorded in docs/retry-dlq.md.
+- Sorted-set retry scheduling (`sorted-set.ts`): in-memory fake
+  with Redis ZADD/ZRANGEBYSCORE/ZREM semantics and atomic claim of
+  due retries; no Redis on the dev VM, not claimed as run.
+- Retry budget (`retry-budget.ts`): rolling-window cap per
+  provider against retry storms, CRITICAL bypasses, shed failures
+  dead-letter as transient for manual replay. Brief gives no
+  numbers; defaults are labelled assumptions.
+- DLQ (`dlq.ts`, `retry-worker.ts`): automated classification
+  transient/permanent/configuration (configuration checked first),
+  permanent/configuration failures skip retry, transient retries
+  until policy or budget exhausts, manual retry with fresh budget,
+  discard, depth monitor at the brief alert rule (depth > 100 for
+  > 5 minutes, CRITICAL page on-call, once per episode).
+- DLQ dashboard API (`src/api/routes/dlq.ts`): list/filter by
+  classification, status, channel, event code and reason, stats,
+  manual retry, discard; framework-agnostic handlers plus
+  node:http adapter like Day 5. ADMIN auth per brief A10.1 lands
+  Day 12; unauthenticated today, recorded honestly.
+- 53 new tests (policy/backoff/sorted-set/budget unit,
+  classification/store/alerting unit, worker + dashboard API
+  integration over HTTP). AI acceleration: modules, tests and
+  docs drafted with AI assistance and reviewed against brief
+  Section A9 and Day 9 scope.
+
 ## Day 8 - 2026-12-28 - Delivery routing and failover
 
 - Priority-weighted channel scoring (`channel-scoring.ts`):
