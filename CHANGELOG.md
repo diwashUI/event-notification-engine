@@ -3,6 +3,34 @@
 Daily log for the 15-day build. Per brief Part E4, entries note where AI
 significantly accelerated a task.
 
+## Day 10 - 2027-01-01 - Analytics pipeline
+
+- Analytics engine (`src/analytics/analytics-engine.ts`):
+  event-sourced ingestion of notification_state_log transitions,
+  Redis hash counter semantics (`analytics:counters:{date}:{channel}`,
+  HINCRBY status/urgency/cost fields) in an in-memory fake, period
+  parsing (24h/7d/4w), nearest-rank percentiles, ingestion lag.
+  No Redis on the dev VM, not claimed as run.
+- Aggregations (`aggregations.ts`): delivery rates in the Appendix A
+  shape (unique notification+channel pairs, retry attempts count
+  cost only), P50/P95/P99 time-to-delivery, frequency-cap hits with
+  share of users capped, DND blocks split transactional/promotional,
+  channel performance with per-provider counts, UTC-aligned
+  hourly/daily/weekly sliding windows, opt-out trends by channel and
+  category, cost analytics by channel/event/top users.
+- Prometheus `/metrics` (`prometheus.ts`, hand-rendered exposition
+  format), historical SQL (`queries.ts`: BRIN time-range scans,
+  percentile_cont latency, cost, consent-log opt-outs; bound
+  parameters, written against Day 2 schema, not executed, no
+  PostgreSQL on the VM), deterministic labelled mock dashboard
+  (`mock-dashboard.ts`, seeded, channel costs from the Day 8 table).
+- Analytics APIs (`src/api/routes/analytics.ts`): delivery-rates,
+  channel-performance, opt-out-trends, cost, dashboard/mock,
+  /metrics; framework-agnostic handlers plus node:http adapter.
+  20 new tests. AI acceleration: modules, tests and docs drafted
+  with AI assistance and reviewed against brief Day 10 and
+  Appendix A.
+
 ## Day 9 - 2026-12-30 - Retry strategy and DLQ
 
 - Backoff and priority policies (`retry-policy.ts`) verbatim from

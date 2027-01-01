@@ -12,7 +12,19 @@ real-time analytics pipeline.
 
 ## Status
 
-Day 9 of 15: retry strategy and DLQ. Exponential backoff with
+Day 10 of 15: analytics pipeline. Event-sourced aggregation over
+notification_state_log transitions, Redis-shaped real-time counters
+(hash per day and channel, ingestion lag gauge), sliding-window
+hourly/daily/weekly buckets, delivery-rates API in the Appendix A
+shape (summary, by channel, by priority with P50/P95/P99 latency,
+frequency-cap hits, DND blocks split by classification, cost
+summary), channel-performance, opt-out-trends and cost APIs,
+Prometheus /metrics, BRIN-indexed historical SQL written against
+the Day 2 schema, and a labelled deterministic mock dashboard. No
+Redis or PostgreSQL ran; counters are an in-memory fake behind the
+production interface and the SQL is unexecuted, stated honestly.
+See [docs/analytics-pipeline.md](docs/analytics-pipeline.md).
+Day 9 delivered retry strategy and DLQ. Exponential backoff with
 jitter and the brief A9.1 priority policies (CRITICAL 10 retries
 at 500ms base, LOW 2 at 30s base), Redis sorted-set scheduling
 semantics (ZADD score = retry timestamp, atomic claim of due
